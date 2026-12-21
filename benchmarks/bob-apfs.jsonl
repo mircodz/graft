@@ -1,0 +1,69 @@
+{"head": "1a44d0402304a53a08d568371db3593741137b16", "target_bytes": 66679605, "git": "git version 2.50.1 (Apple Git-155)", "cargo": "cargo 1.99.0 (5f94df478 2026-08-27)"}
+{"backend": "git", "batch": 1, "trial": 0, "create_ms": 82.137, "volume_delta_bytes": 10227712, "first_ms": 3982.339, "first_rebuilt": 38, "incremental_ms": 238.283, "incremental_rebuilt": 1, "patch_ms": 65.725, "cleanup_ms": 59.29}
+{"backend": "git-clonefile", "batch": 1, "trial": 0, "create_ms": 76.852, "volume_delta_bytes": 10469376, "first_ms": 890.731, "first_rebuilt": 1, "incremental_ms": 229.767, "incremental_rebuilt": 1, "patch_ms": 60.464, "cleanup_ms": 56.525}
+{"backend": "rift", "batch": 1, "trial": 0, "create_ms": 82.436, "volume_delta_bytes": 536576, "first_ms": 4338.83, "first_rebuilt": 38, "incremental_ms": 222.932, "incremental_rebuilt": 1, "patch_ms": 146.466, "cleanup_ms": 54.377}
+{"backend": "rift-all", "batch": 1, "trial": 0, "create_ms": 13.607, "volume_delta_bytes": 499712, "first_ms": 872.396, "first_rebuilt": 1, "incremental_ms": 230.933, "incremental_rebuilt": 1, "patch_ms": 141.617, "cleanup_ms": 48.669}
+{"backend": "rift", "batch": 1, "trial": 1, "create_ms": 83.725, "volume_delta_bytes": 327680, "first_ms": 3979.346, "first_rebuilt": 38, "incremental_ms": 220.94, "incremental_rebuilt": 1, "patch_ms": 144.661, "cleanup_ms": 54.146}
+{"backend": "git", "batch": 1, "trial": 1, "create_ms": 71.222, "volume_delta_bytes": 10227712, "first_ms": 4320.31, "first_rebuilt": 38, "incremental_ms": 232.155, "incremental_rebuilt": 1, "patch_ms": 64.519, "cleanup_ms": 60.423}
+{"backend": "rift-all", "batch": 1, "trial": 1, "create_ms": 14.229, "volume_delta_bytes": 745472, "first_ms": 898.63, "first_rebuilt": 1, "incremental_ms": 238.462, "incremental_rebuilt": 1, "patch_ms": 141.979, "cleanup_ms": 49.53}
+{"backend": "git-clonefile", "batch": 1, "trial": 1, "create_ms": 77.702, "volume_delta_bytes": 10371072, "first_ms": 897.775, "first_rebuilt": 1, "incremental_ms": 237.778, "incremental_rebuilt": 1, "patch_ms": 64.593, "cleanup_ms": 57.377}
+{"backend": "git-clonefile", "batch": 1, "trial": 2, "create_ms": 83.154, "volume_delta_bytes": 10366976, "first_ms": 897.687, "first_rebuilt": 1, "incremental_ms": 233.629, "incremental_rebuilt": 1, "patch_ms": 65.024, "cleanup_ms": 56.983}
+{"backend": "git", "batch": 1, "trial": 2, "create_ms": 84.525, "volume_delta_bytes": 9744384, "first_ms": 4053.315, "first_rebuilt": 38, "incremental_ms": 221.566, "incremental_rebuilt": 1, "patch_ms": 60.066, "cleanup_ms": 57.409}
+{"backend": "rift-all", "batch": 1, "trial": 2, "create_ms": 13.917, "volume_delta_bytes": 741376, "first_ms": 867.017, "first_rebuilt": 1, "incremental_ms": 223.995, "incremental_rebuilt": 1, "patch_ms": 146.129, "cleanup_ms": 49.898}
+{"backend": "rift", "batch": 1, "trial": 2, "create_ms": 82.551, "volume_delta_bytes": 233472, "first_ms": 4071.711, "first_rebuilt": 38, "incremental_ms": 218.149, "incremental_rebuilt": 1, "patch_ms": 147.818, "cleanup_ms": 51.995}
+{"backend": "rift", "batch": 1, "trial": 3, "create_ms": 87.151, "volume_delta_bytes": 241664, "first_ms": 3994.444, "first_rebuilt": 38, "incremental_ms": 232.488, "incremental_rebuilt": 1, "patch_ms": 141.919, "cleanup_ms": 51.876}
+{"backend": "git", "batch": 1, "trial": 3, "create_ms": 69.351, "volume_delta_bytes": 10215424, "first_ms": 4213.309, "first_rebuilt": 38, "incremental_ms": 229.378, "incremental_rebuilt": 1, "patch_ms": 69.055, "cleanup_ms": 63.616}
+{"backend": "rift-all", "batch": 1, "trial": 3, "create_ms": 15.709, "volume_delta_bytes": 745472, "first_ms": 926.631, "first_rebuilt": 1, "incremental_ms": 253.914, "incremental_rebuilt": 1, "patch_ms": 160.044, "cleanup_ms": 55.458}
+{"backend": "git-clonefile", "batch": 1, "trial": 3, "create_ms": 77.562, "volume_delta_bytes": 10407936, "first_ms": 879.206, "first_rebuilt": 1, "incremental_ms": 237.4, "incremental_rebuilt": 1, "patch_ms": 63.598, "cleanup_ms": 57.025}
+{"backend": "git-clonefile", "batch": 1, "trial": 4, "create_ms": 70.094, "volume_delta_bytes": 10354688, "first_ms": 888.571, "first_rebuilt": 1, "incremental_ms": 229.839, "incremental_rebuilt": 1, "patch_ms": 67.112, "cleanup_ms": 57.872}
+{"backend": "git", "batch": 1, "trial": 4, "create_ms": 72.5, "volume_delta_bytes": 10223616, "first_ms": 3889.453, "first_rebuilt": 38, "incremental_ms": 222.939, "incremental_rebuilt": 1, "patch_ms": 60.25, "cleanup_ms": 57.336}
+{"backend": "rift", "batch": 1, "trial": 4, "create_ms": 85.616, "volume_delta_bytes": 618496, "first_ms": 4267.741, "first_rebuilt": 38, "incremental_ms": 237.734, "incremental_rebuilt": 1, "patch_ms": 146.176, "cleanup_ms": 52.784}
+{"backend": "rift-all", "batch": 1, "trial": 4, "create_ms": 13.271, "volume_delta_bytes": 524288, "first_ms": 887.716, "first_rebuilt": 1, "incremental_ms": 237.653, "incremental_rebuilt": 1, "patch_ms": 146.613, "cleanup_ms": 52.083}
+{"backend": "git", "batch": 2, "trial": 0, "create_ms": 78.779, "volume_delta_bytes": 20504576, "cleanup_ms": 73.094}
+{"backend": "git-clonefile", "batch": 2, "trial": 0, "create_ms": 85.652, "volume_delta_bytes": 20697088, "cleanup_ms": 111.619}
+{"backend": "rift", "batch": 2, "trial": 0, "create_ms": 123.353, "volume_delta_bytes": 495616, "cleanup_ms": 58.857}
+{"backend": "rift-all", "batch": 2, "trial": 0, "create_ms": 21.354, "volume_delta_bytes": 856064, "cleanup_ms": 91.422}
+{"backend": "rift-all", "batch": 2, "trial": 1, "create_ms": 21.395, "volume_delta_bytes": 745472, "cleanup_ms": 94.983}
+{"backend": "git", "batch": 2, "trial": 1, "create_ms": 98.518, "volume_delta_bytes": 20635648, "cleanup_ms": 84.804}
+{"backend": "git-clonefile", "batch": 2, "trial": 1, "create_ms": 101.081, "volume_delta_bytes": 20762624, "cleanup_ms": 127.054}
+{"backend": "rift", "batch": 2, "trial": 1, "create_ms": 116.105, "volume_delta_bytes": 565248, "cleanup_ms": 60.814}
+{"backend": "git", "batch": 2, "trial": 2, "create_ms": 99.2, "volume_delta_bytes": 20537344, "cleanup_ms": 81.099}
+{"backend": "git-clonefile", "batch": 2, "trial": 2, "create_ms": 100.755, "volume_delta_bytes": 20725760, "cleanup_ms": 125.666}
+{"backend": "rift", "batch": 2, "trial": 2, "create_ms": 114.404, "volume_delta_bytes": 540672, "cleanup_ms": 57.964}
+{"backend": "rift-all", "batch": 2, "trial": 2, "create_ms": 19.67, "volume_delta_bytes": 770048, "cleanup_ms": 90.861}
+{"backend": "rift-all", "batch": 2, "trial": 3, "create_ms": 22.535, "volume_delta_bytes": 774144, "cleanup_ms": 90.5}
+{"backend": "rift", "batch": 2, "trial": 3, "create_ms": 116.19, "volume_delta_bytes": 520192, "cleanup_ms": 58.04}
+{"backend": "git-clonefile", "batch": 2, "trial": 3, "create_ms": 101.501, "volume_delta_bytes": 20844544, "cleanup_ms": 123.883}
+{"backend": "git", "batch": 2, "trial": 3, "create_ms": 104.652, "volume_delta_bytes": 20439040, "cleanup_ms": 80.4}
+{"backend": "git-clonefile", "batch": 2, "trial": 4, "create_ms": 102.609, "volume_delta_bytes": 20754432, "cleanup_ms": 125.908}
+{"backend": "rift-all", "batch": 2, "trial": 4, "create_ms": 21.341, "volume_delta_bytes": 1130496, "cleanup_ms": 97.35}
+{"backend": "git", "batch": 2, "trial": 4, "create_ms": 98.777, "volume_delta_bytes": 20471808, "cleanup_ms": 78.956}
+{"backend": "rift", "batch": 2, "trial": 4, "create_ms": 109.473, "volume_delta_bytes": -520192, "cleanup_ms": 59.032}
+{"backend": "git", "batch": 10, "trial": 0, "create_ms": 471.77, "volume_delta_bytes": 102100992, "cleanup_ms": 423.159}
+{"backend": "rift-all", "batch": 10, "trial": 0, "create_ms": 118.813, "volume_delta_bytes": 4050944, "cleanup_ms": 434.881}
+{"backend": "rift", "batch": 10, "trial": 0, "create_ms": 989.113, "volume_delta_bytes": 2912256, "cleanup_ms": 264.81}
+{"backend": "git-clonefile", "batch": 10, "trial": 0, "create_ms": 483.877, "volume_delta_bytes": 104022016, "cleanup_ms": 648.265}
+{"backend": "rift", "batch": 10, "trial": 1, "create_ms": 1013.457, "volume_delta_bytes": 4173824, "cleanup_ms": 272.523}
+{"backend": "rift-all", "batch": 10, "trial": 1, "create_ms": 110.513, "volume_delta_bytes": 3670016, "cleanup_ms": 459.09}
+{"backend": "git", "batch": 10, "trial": 1, "create_ms": 443.066, "volume_delta_bytes": 103673856, "cleanup_ms": 438.164}
+{"backend": "git-clonefile", "batch": 10, "trial": 1, "create_ms": 463.999, "volume_delta_bytes": 104701952, "cleanup_ms": 647.09}
+{"backend": "rift", "batch": 10, "trial": 2, "create_ms": 1004.637, "volume_delta_bytes": 4272128, "cleanup_ms": 273.82}
+{"backend": "git-clonefile", "batch": 10, "trial": 2, "create_ms": 458.207, "volume_delta_bytes": 104177664, "cleanup_ms": 700.999}
+{"backend": "git", "batch": 10, "trial": 2, "create_ms": 436.456, "volume_delta_bytes": 102965248, "cleanup_ms": 433.962}
+{"backend": "rift-all", "batch": 10, "trial": 2, "create_ms": 103.177, "volume_delta_bytes": 4005888, "cleanup_ms": 439.569}
+{"backend": "git", "batch": 10, "trial": 3, "create_ms": 450.211, "volume_delta_bytes": 102809600, "cleanup_ms": 436.949}
+{"backend": "rift", "batch": 10, "trial": 3, "create_ms": 1009.024, "volume_delta_bytes": 4489216, "cleanup_ms": 282.302}
+{"backend": "rift-all", "batch": 10, "trial": 3, "create_ms": 107.559, "volume_delta_bytes": 3612672, "cleanup_ms": 436.621}
+{"backend": "git-clonefile", "batch": 10, "trial": 3, "create_ms": 451.225, "volume_delta_bytes": 104103936, "cleanup_ms": 660.24}
+{"backend": "rift-all", "batch": 10, "trial": 4, "create_ms": 94.973, "volume_delta_bytes": 3977216, "cleanup_ms": 442.291}
+{"backend": "git", "batch": 10, "trial": 4, "create_ms": 465.815, "volume_delta_bytes": 101560320, "cleanup_ms": 434.553}
+{"backend": "rift", "batch": 10, "trial": 4, "create_ms": 1020.921, "volume_delta_bytes": 4501504, "cleanup_ms": 273.152}
+{"backend": "git-clonefile", "batch": 10, "trial": 4, "create_ms": 459.911, "volume_delta_bytes": 104132608, "cleanup_ms": 668.617}
+{"backend": "rift", "batch": 50, "trial": 0, "create_ms": 6086.023, "volume_delta_bytes": 14274560, "cleanup_ms": 1576.958}
+{"backend": "rift-all", "batch": 50, "trial": 0, "create_ms": 437.79, "volume_delta_bytes": 18628608, "cleanup_ms": 2135.453}
+{"backend": "git-clonefile", "batch": 50, "trial": 0, "create_ms": 10689.746, "volume_delta_bytes": 523677696, "cleanup_ms": 4117.227}
+{"backend": "git", "batch": 50, "trial": 0, "create_ms": 10793.671, "volume_delta_bytes": 517603328, "cleanup_ms": 3090.491}
+{"backend": "rift", "batch": 50, "trial": 1, "create_ms": 6063.979, "volume_delta_bytes": 15650816, "cleanup_ms": 1541.172}
+{"backend": "rift-all", "batch": 50, "trial": 1, "create_ms": 426.449, "volume_delta_bytes": 18673664, "cleanup_ms": 2072.86}
+{"backend": "git", "batch": 50, "trial": 1, "create_ms": 10867.879, "volume_delta_bytes": 515563520, "cleanup_ms": 3033.335}
+{"backend": "git-clonefile", "batch": 50, "trial": 1, "create_ms": 11321.901, "volume_delta_bytes": 522035200, "cleanup_ms": 4126.813}
