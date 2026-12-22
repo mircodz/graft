@@ -6,7 +6,9 @@ Graft's workflow is closely based on [Rift](https://github.com/anomalyco/rift). 
 
 ## Quick start
 
-With Rust and Git 2.50+ installed, run this from the Graft repository:
+Install Git 2.50+ and download the [latest release](https://github.com/mircodz/graft/releases/latest) for Windows x64, Linux x64 or Apple Silicon macOS. Extract the archive and put `graft` on your PATH, or run it directly. No Rust installation is needed.
+
+To build from source instead, install Rust and run this from the Graft repository:
 
 ```sh
 cargo install --path crates/graft-cli --locked
@@ -56,6 +58,18 @@ If the preview reports a conflict, resolve it before merging. Otherwise, `merge`
 | Remove a workspace, checking for unsaved work first | `graft remove login` |
 
 By default, Graft includes staged, unstaged and non-ignored untracked files. Use `--clean` if any of those files should stay private.
+
+## Benchmark your repository
+
+Keep the two downloaded executables together. In PowerShell, from the extracted folder:
+
+```powershell
+.\graft-bench.exe 'C:\path\to\repo' --runs 7
+```
+
+On macOS or Linux, run `./graft-bench /path/to/repo --runs 7`. Use the root of a trusted local Git checkout. The benchmark uses a temporary clone sharing local Git objects, not your working files. It measures the filesystem hosting your system temp directory. Allow room for two clean checkouts and avoid pruning source objects during the run.
+
+Each tool gets one warmup, then goes first on alternating rounds. Creation compares `graft create --clean` with `git worktree add -b`. Removal includes branch deletion for both. The benchmark checks HEAD and clean status outside the timers and prints median milliseconds. On Windows, Graft uses Git checkout rather than the macOS/Linux clone optimizations. These timings do not measure inherited edits, build caches or disk usage.
 
 ## How Graft compares
 

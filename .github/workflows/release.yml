@@ -1,0 +1,84 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - os: macos-latest
+            target: aarch64-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable test --locked --workspace
+      - name: Build and benchmark the release binaries
+        run: |
+          cargo +stable build --locked --release --target "$TARGET" -p graft-cli --bin graft --example graft-bench
+          ext=''
+          if [[ "$RUNNER_OS" == Windows ]]; then ext=.exe; fi
+          mkdir package dist
+          cp "target/$TARGET/release/graft$ext" "target/$TARGET/release/examples/graft-bench$ext" package/
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$(package/graft$ext --version)" = "graft ${GITHUB_REF_NAME#v}"
+          fi
+          "package/graft-bench$ext" . --runs 5 | tee timings.txt
+          cat timings.txt >> "$GITHUB_STEP_SUMMARY"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path package/*.exe -DestinationPath "dist/graft-$env:TARGET.zip"
+      - if: runner.os != 'Windows'
+        run: tar -czf "dist/graft-$TARGET.tar.gz" -C package graft graft-bench
+      - uses: actions/upload-artifact@v4
+        with:
+          name: graft-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: graft-*
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum graft-*.tar.gz graft-*.zip > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Graft $GITHUB_REF_NAME" --notes-file - graft-*.tar.gz graft-*.zip SHA256SUMS <<'NOTES'
+          Each archive contains `graft` and `graft-bench`. Install Git 2.50+ and extract both files together. No Rust or Python required.
+
+          **Windows x64**: download the `.zip`, extract it and run in PowerShell:
+          ```powershell
+          .\graft.exe --version
+          .\graft-bench.exe 'C:\path\to\repo' --runs 7
+          ```
+          **Apple Silicon macOS / x64 Linux**: extract the matching `.tar.gz` and run `./graft-bench /path/to/repo --runs 7`.
+
+          Benchmark a trusted local checkout. The test uses a temporary clone of committed HEAD and compares clean worktree creation and removal with Git. It prints timings locally, including a separate warmup.
+          NOTES
