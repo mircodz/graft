@@ -1,5 +1,25 @@
 use super::*;
 
+fn on_group<T: Send>(
+    group: &mut [Workspace],
+    operation: impl Fn(&mut Workspace) -> Result<T> + Sync,
+) -> Vec<Result<T>> {
+    if let [w] = group {
+        return vec![operation(w)];
+    }
+    std::thread::scope(|scope| {
+        let operation = &operation;
+        let handles: Vec<_> = group
+            .iter_mut()
+            .map(|w| scope.spawn(move || operation(w)))
+            .collect();
+        handles
+            .into_iter()
+            .map(|h| h.join().expect("cleanup thread panicked"))
+            .collect()
+    })
+}
+
 impl Store {
     fn verify(&self, w: &Workspace) -> Result<Repository> {
         let admin = self.admin(w);
@@ -81,8 +101,8 @@ impl Store {
         self.remove_many(&[name.to_owned()], discard)
     }
 
-    /// Independent leaves can be discarded together. Preflight every member
-    /// before starting deletion; Git ref updates are always serialized.
+    /// Check all independent leaves before deleting any. Only worktree-local
+    /// operations run in parallel; branch and pin updates stay serialized.
     pub fn remove_many(&mut self, names: &[String], discard: bool) -> Result<()> {
         let rows = self.list()?;
         let mut unique = HashSet::new();
@@ -95,33 +115,26 @@ impl Store {
                 !rows.iter().any(|row| row.parent.as_ref() == Some(name)),
                 "remove children first"
             );
-            let changed = self.check_removal(&w, discard)?;
-            pending.push((w, changed));
+            pending.push(w);
         }
-        for group in pending.chunks_mut(4) {
-            if discard && group.len() > 1 && group.iter().all(|(w, _)| w.accelerated) {
-                std::thread::scope(|scope| -> Result<()> {
-                    let mut workers = Vec::new();
-                    for (w, _) in group.iter_mut() {
-                        self.begin_removal(w)?;
-                        let path = &w.path;
-                        workers.push(scope.spawn(move || fs::remove_dir_all(path)));
-                    }
-                    for worker in workers {
-                        worker.join().expect("cleanup thread panicked")?;
-                    }
-                    Ok(())
-                })?;
-                for (w, changed) in group {
-                    self.prune_metadata(w)?;
-                    self.finish(w, !*changed)?;
+        const JOBS: usize = 4;
+        let mut changed = Vec::with_capacity(pending.len());
+        for group in pending.chunks_mut(JOBS) {
+            for result in on_group(group, |w| self.check_removal(w, discard)) {
+                changed.push(result?);
+            }
+        }
+        for (group, changed) in pending.chunks_mut(JOBS).zip(changed.chunks(JOBS)) {
+            let results = on_group(group, |w| self.remove_files(w, discard));
+            // Complete successful siblings even if one worktree became busy.
+            let mut failure = None;
+            for ((w, changed), result) in group.iter().zip(changed).zip(results) {
+                if let Err(err) = result.and_then(|()| self.finish_removal(w, discard, *changed)) {
+                    failure.get_or_insert_with(|| err.context(format!("removing {}", w.name)));
                 }
-            } else {
-                for (w, changed) in group {
-                    self.begin_removal(w)?;
-                    self.delete_files(w, discard)?;
-                    self.finish(w, !*changed)?;
-                }
+            }
+            if let Some(err) = failure {
+                return Err(err);
             }
         }
         Ok(())
@@ -149,6 +162,19 @@ impl Store {
                     "preserving inherited edits; review before --discard"
                 );
             }
+            // A clean checkout at its original HEAD needs no temporary index or
+            // tree writes. Git still performs its own non-forced removal check.
+            if !w.inherited
+                && repo.head()?.peel_to_commit()?.tree_id().to_string() == w.base_work
+                && w.base_work == w.base_index
+                && !repo
+                    .config()?
+                    .get_bool("core.sparsecheckout")
+                    .unwrap_or(false)
+                && changes::is_clean(&repo, true).unwrap_or(false)
+            {
+                return Ok(false);
+            }
             let (index, work) = changes::snapshot(&w.path)?;
             ensure!(
                 index == w.base_index && work == w.base_work,
@@ -168,21 +194,13 @@ impl Store {
         }
         Ok(changed)
     }
-    fn begin_removal(&self, w: &mut Workspace) -> Result<()> {
+    fn remove_files(&self, w: &mut Workspace, discard: bool) -> Result<()> {
         self.verify(w)?;
         ensure!(vacant(&self.admin(w).join("locked"))?, "worktree locked");
         w.phase = Phase::Removing;
-        self.save(w)
-    }
-    fn prune_metadata(&self, w: &Workspace) -> Result<()> {
-        let root = Repository::open(&self.root)?;
-        root.find_worktree(&w.id())?.prune(None)?;
-        Ok(())
-    }
-    fn delete_files(&self, w: &mut Workspace, discard: bool) -> Result<()> {
+        self.save(w)?;
         if discard && w.accelerated {
             fs::remove_dir_all(&w.path)?;
-            self.prune_metadata(w)?;
         } else {
             let mut cmd = Command::new("git");
             cmd.current_dir(&self.root).args(["worktree", "remove"]);
@@ -198,6 +216,13 @@ impl Store {
             }
         }
         Ok(())
+    }
+    fn finish_removal(&self, w: &Workspace, discard: bool, changed: bool) -> Result<()> {
+        if discard && w.accelerated {
+            let root = Repository::open(&self.root)?;
+            root.find_worktree(&w.id())?.prune(None)?;
+        }
+        self.finish(w, !changed)
     }
     fn finish(&self, w: &Workspace, drop_branch: bool) -> Result<()> {
         ensure!(

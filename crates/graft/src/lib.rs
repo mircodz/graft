@@ -114,6 +114,14 @@ fn run(cmd: &mut Command) -> Result<Vec<u8>> {
     Ok(out.stdout)
 }
 
+// Git parses the linked worktree's gitdir backlink using forward slashes.
+fn git_path(path: &Path) -> String {
+    let path = path.display().to_string();
+    #[cfg(windows)]
+    let path = path.replace('\\', "/");
+    path
+}
+
 fn directory(path: &Path) -> Result<()> {
     match fs::create_dir(path) {
         Ok(()) => (),
@@ -330,7 +338,7 @@ impl Store {
                 "workspace or branch exists: {name}"
             );
         }
-        let (index, work) = if opts.inherit && !changes::is_clean(&repo)? {
+        let (index, work) = if opts.inherit && !changes::is_clean(&repo, false)? {
             changes::snapshot(source)?
         } else {
             (tree.clone(), tree.clone())
@@ -429,25 +437,30 @@ impl Store {
             }
         }
         let admin = self.admin(w);
-        if let Some(t) = template
-            && populate::clone_source(t, &self.common, &self.workers, &w.path).is_ok()
-        {
-            // Publish a complete linked-worktree admin directory in one rename.
-            // Git enumerates every worktree, even during concurrent creation.
+        if !w.inherited {
             let pending = tempfile::tempdir_in(&self.state)?;
             let dir = pending.path();
+            let index = dir.join("index");
+            if let Some(t) = template
+                && populate::clone_source(t, &self.common, &self.workers, &w.path).is_ok()
+            {
+                fs::copy(t.root.join("index"), &index)?;
+                w.accelerated = true;
+            } else {
+                populate::checkout_source(&self.common, &w.path, &index, &w.head)?;
+            }
+            // Publish a complete linked-worktree admin directory in one rename.
+            // Git enumerates every worktree, even during concurrent creation.
             fs::write(dir.join("HEAD"), format!("ref: {reference}\n"))?;
             fs::write(dir.join("commondir"), "../..\n")?;
             fs::write(
                 dir.join("gitdir"),
-                format!("{}\n", w.path.join(".git").display()),
+                format!("{}\n", git_path(&w.path.join(".git"))),
             )?;
             fs::write(dir.join("graft-owner"), w.identity()?)?;
-            fs::copy(t.root.join("index"), dir.join("index"))?;
             File::create_new(w.path.join(".git"))?
-                .write_all(format!("gitdir: {}\n", admin.display()).as_bytes())?;
+                .write_all(format!("gitdir: {}\n", git_path(&admin)).as_bytes())?;
             fs::rename(dir, admin)?;
-            w.accelerated = true;
         } else {
             let registration = self
                 .registration

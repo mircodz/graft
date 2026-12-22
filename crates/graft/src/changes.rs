@@ -98,7 +98,7 @@ fn check_idle(dir: &Path) -> Result<()> {
 
 // Avoid materializing two trees for a clean source. A status scan alone can
 // hide assume-unchanged or skip-worktree entries; use the full snapshot checks there.
-pub(crate) fn is_clean(repo: &git2::Repository) -> Result<bool> {
+pub(crate) fn is_clean(repo: &git2::Repository, include_ignored: bool) -> Result<bool> {
     check_idle(repo.path())?;
     let flags = git2::IndexEntryFlag::VALID | git2::IndexEntryFlag::EXTENDED;
     if repo
@@ -110,6 +110,7 @@ pub(crate) fn is_clean(repo: &git2::Repository) -> Result<bool> {
     }
     let mut opts = git2::StatusOptions::new();
     opts.include_untracked(true)
+        .include_ignored(include_ignored)
         .include_unreadable(true)
         .update_index(false);
     Ok(repo.statuses(Some(&mut opts))?.is_empty())

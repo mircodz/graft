@@ -193,6 +193,13 @@ fn portable_workspace_path_is_usable_by_git() {
     let (_tmp, r) = fixture();
     let path = graft(&r, &["create", "--portable", "worker"]);
     assert!(Path::new(&path).is_absolute());
+    #[cfg(windows)]
+    for link in [
+        Path::new(&path).join(".git"),
+        r.join(".git/worktrees/graft-worker/gitdir"),
+    ] {
+        assert!(!fs::read_to_string(link).unwrap().contains('\\'));
+    }
     assert_eq!(
         git(&r, &["-C", &path, "branch", "--show-current"]),
         "graft/worker"
@@ -200,6 +207,70 @@ fn portable_workspace_path_is_usable_by_git() {
     assert!(graft(&r, &["status", "worker"]).contains("graft/worker"));
     graft(&r, &["remove", "worker"]);
     assert!(!Path::new(&path).exists());
+}
+
+#[test]
+fn portable_checkout_uses_the_selected_parent_and_has_an_independent_index() {
+    let (_tmp, r) = fixture();
+    let parent = PathBuf::from(graft(&r, &["create", "--portable", "parent"]));
+    fs::write(parent.join("a"), "parent\n").unwrap();
+    git(&parent, &["commit", "-qam", "parent commit"]);
+    fs::write(parent.join("b"), "local\n").unwrap();
+    let child = PathBuf::from(graft(
+        &parent,
+        &["create", "--clean", "--portable", "child"],
+    ));
+    assert_eq!(fs::read(child.join("a")).unwrap(), b"parent\n");
+    assert_eq!(fs::read(child.join("b")).unwrap(), b"other\n");
+    assert!(git(&child, &["status", "--porcelain"]).is_empty());
+    assert_eq!(
+        git(&child, &["rev-parse", "HEAD"]),
+        git(&parent, &["rev-parse", "HEAD"])
+    );
+    assert!(
+        git(&r, &["worktree", "list", "--porcelain"]).contains("branch refs/heads/graft/child")
+    );
+    graft(&r, &["remove", "child"]);
+    assert_eq!(fs::read(parent.join("b")).unwrap(), b"local\n");
+}
+
+#[test]
+fn checked_removal_preserves_hidden_and_untracked_changes() {
+    let (_tmp, r) = fixture();
+    let w = PathBuf::from(graft(&r, &["create", "--clean", "--portable", "worker"]));
+    for flag in ["assume-unchanged", "skip-worktree"] {
+        git(&w, &["update-index", &format!("--{flag}"), "a"]);
+        fs::write(w.join("a"), "edit\n").unwrap();
+        reject(&r, &["remove", "worker"]);
+        assert_eq!(fs::read(w.join("a")).unwrap(), b"edit\n");
+        git(&w, &["update-index", &format!("--no-{flag}"), "a"]);
+        fs::write(w.join("a"), "base\n").unwrap();
+    }
+    fs::create_dir(w.join("sub")).unwrap();
+    for file in ["sub/new", "sub/ignored"] {
+        fs::write(w.join(file), "keep").unwrap();
+        reject(&r, &["remove", "worker"]);
+        assert_eq!(fs::read(w.join(file)).unwrap(), b"keep");
+        fs::remove_file(w.join(file)).unwrap();
+    }
+    graft(&r, &["remove", "worker"]);
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn identical_config_replacement_keeps_the_template_but_new_settings_do_not() {
+    let (_tmp, r) = fixture();
+    graft(&r, &["create", "--clean", "first"]);
+    let config = r.join(".git/config");
+    let copy = config.with_extension("copy");
+    fs::copy(&config, &copy).unwrap();
+    fs::rename(copy, config).unwrap();
+    graft(&r, &["create", "--clean", "second"]);
+    assert!(graft(&r, &["inspect", "second"]).contains("\"accelerated\": true"));
+    git(&r, &["config", "core.autocrlf", "true"]);
+    let path = PathBuf::from(graft(&r, &["create", "--clean", "third"]));
+    assert!(graft(&r, &["inspect", "third"]).contains("\"accelerated\": false"));
+    assert_eq!(fs::read(path.join("a")).unwrap(), b"base\r\n");
 }
 
 #[test]
@@ -246,7 +317,7 @@ fn template_changes_fall_back_and_cache_is_isolated() {
     fs::write(w.join(".gitignore"), "").unwrap();
     reject(&r, &["diff", "one"]);
     let template = r
-        .join(".git/graft/templates-v2")
+        .join(".git/graft/templates-v3")
         .join(git(&r, &["rev-parse", "HEAD"]));
     fs::write(template.join("files/a"), "tampered").unwrap();
     let next = PathBuf::from(graft(&r, &["create", "next"]));
@@ -316,6 +387,79 @@ fn reject_assume_unchanged_and_locked_indexes() {
     fs::write(r.join(".git/index.lock"), "busy").unwrap();
     reject(&r, &["create", "task"]);
     assert_eq!(fs::read(r.join("a")).unwrap(), b"modified");
+    assert!(graft(&r, &["list"]).is_empty());
+}
+
+#[test]
+fn checked_batch_preflights_later_groups_and_preserves_unrelated_worktrees() {
+    let (_tmp, r) = fixture();
+    let keep = graft(&r, &["create", "keep"]);
+    let paths = graft(&r, &["create", "a", "b", "c", "d", "e", "f"]);
+    let last = Path::new(paths.lines().last().unwrap());
+    fs::write(last.join("ignored"), "keep").unwrap();
+    let remove = ["remove", "a", "b", "c", "d", "e", "f"];
+    reject(&r, &remove);
+    assert!(paths.lines().all(|path| Path::new(path).exists()));
+    assert_eq!(fs::read(last.join("ignored")).unwrap(), b"keep");
+    fs::remove_file(last.join("ignored")).unwrap();
+    graft(&r, &remove);
+    assert!(paths.lines().all(|path| !Path::new(path).exists()));
+    assert!(Path::new(&keep).exists());
+    assert_eq!(graft(&r, &["list"]).lines().count(), 1);
+    assert_eq!(
+        git(
+            &r,
+            &["branch", "--format=%(refname:short)", "--list", "graft/*"]
+        ),
+        "graft/keep"
+    );
+    assert_eq!(git(&r, &["worktree", "list"]).lines().count(), 2);
+    git(&r, &["fsck", "--no-dangling"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn failed_git_removal_keeps_the_failed_worker_ready_and_finishes_siblings() {
+    use std::os::unix::fs::PermissionsExt;
+    let (tmp, r) = fixture();
+    let paths = graft(&r, &["create", "one", "two", "three"]);
+    let bin = tmp.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    let git = bin.join("git");
+    fs::write(
+        &git,
+        r#"#!/bin/sh
+case "$1 $2 $3" in
+    'worktree remove '*/graft-two) exit 42 ;;
+esac
+PATH="$ORIGINAL_PATH" exec git "$@"
+"#,
+    )
+    .unwrap();
+    fs::set_permissions(git, fs::Permissions::from_mode(0o755)).unwrap();
+    let path = std::env::var_os("PATH").unwrap();
+    let output = Command::new(GRAFT)
+        .current_dir(&r)
+        .env("ORIGINAL_PATH", &path)
+        .env(
+            "PATH",
+            std::env::join_paths(std::iter::once(bin).chain(std::env::split_paths(&path))).unwrap(),
+        )
+        .args(["remove", "one", "two", "three"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("removing two"));
+    assert_eq!(
+        paths
+            .lines()
+            .map(|p| Path::new(p).exists())
+            .collect::<Vec<_>>(),
+        [false, true, false]
+    );
+    assert_eq!(graft(&r, &["list"]).lines().count(), 1);
+    graft(&r, &["status", "two"]);
+    graft(&r, &["remove", "two"]);
     assert!(graft(&r, &["list"]).is_empty());
 }
 

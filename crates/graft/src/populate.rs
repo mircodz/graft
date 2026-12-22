@@ -79,7 +79,12 @@ fn walk(path: &Path, hash: &mut DefaultHasher) -> Result<()> {
 
 fn config_stamp(config: &Path) -> Result<u64> {
     let mut hash = DefaultHasher::new();
-    walk(config, &mut hash)?;
+    // Git can replace config with identical bytes when deleting an unrelated branch.
+    ensure!(
+        fs::symlink_metadata(config)?.is_file(),
+        "not a regular config"
+    );
+    fs::read(config)?.hash(&mut hash);
     for name in ["info/attributes", "config.worktree"] {
         let path = config.parent().context("missing git directory")?.join(name);
         if path.try_exists()? {
@@ -165,7 +170,9 @@ fn prune(templates: &Path, current: Option<&Path>) -> Result<Vec<String>> {
 }
 
 pub(crate) fn gc_templates(state: &Path) -> Result<Vec<String>> {
-    prune(&state.join("templates-v2"), None)
+    let mut report = prune(&state.join("templates-v3"), None)?;
+    report.extend(prune(&state.join("templates-v2"), None)?);
+    Ok(report)
 }
 
 pub(crate) fn check_tree(tree: &git2::Tree<'_>) -> Result<()> {
@@ -196,8 +203,55 @@ impl Template {
     }
 }
 
+fn checkout(common: &Path, files: &Path, index: &Path, head: &str) -> Result<()> {
+    let mut cmd = Command::new("git");
+    #[cfg(windows)]
+    {
+        let config = git2::Repository::open(common)?.config()?;
+        if config
+            .get_entry("checkout.workers")
+            .is_err_and(|e| e.code() == git2::ErrorCode::NotFound)
+        {
+            cmd.args(["-c", "checkout.workers=4"]);
+            if config
+                .get_entry("checkout.thresholdForParallelism")
+                .is_err_and(|e| e.code() == git2::ErrorCode::NotFound)
+            {
+                cmd.args(["-c", "checkout.thresholdForParallelism=500"]);
+            }
+        }
+    }
+    run(cmd
+        .current_dir(files)
+        .env("GIT_DIR", common)
+        .env("GIT_WORK_TREE", files)
+        .env("GIT_INDEX_FILE", index)
+        .args([
+            "-c",
+            "core.splitIndex=false",
+            "-c",
+            "core.fsmonitor=false",
+            "read-tree",
+            "--reset",
+            "-u",
+            head,
+        ]))?;
+    Ok(())
+}
+
+pub(crate) fn checkout_source(common: &Path, dst: &Path, index: &Path, head: &str) -> Result<()> {
+    // Only reset a private, empty directory, never an existing worker path.
+    let tmp = tempfile::tempdir_in(dst.parent().context("missing worker parent")?)?;
+    let files = tmp.path().join("files");
+    fs::create_dir(&files)?;
+    checkout(common, &files, index, head)?;
+    ensure!(crate::vacant(dst)?, "workspace path in use");
+    fs::rename(files, dst)?;
+    Ok(())
+}
+
 pub(crate) fn template(common: &Path, state: &Path, head: &str) -> Result<Template> {
-    let templates = state.join("templates-v2");
+    let templates = state.join("templates-v3");
     directory(&templates)?;
     let dest = templates.join(head);
     prune(&templates, Some(&dest))?;
@@ -218,21 +272,7 @@ pub(crate) fn template(common: &Path, state: &Path, head: &str) -> Result<Templa
     let tmp = tempfile::tempdir_in(&templates)?;
     let files = tmp.path().join("files");
     fs::create_dir(&files)?;
-    run(Command::new("git")
-        .current_dir(&files)
-        .env("GIT_DIR", common)
-        .env("GIT_WORK_TREE", &files)
-        .env("GIT_INDEX_FILE", tmp.path().join("index"))
-        .args([
-            "-c",
-            "core.splitIndex=false",
-            "-c",
-            "core.fsmonitor=false",
-            "read-tree",
-            "--reset",
-            "-u",
-            head,
-        ]))?;
+    checkout(common, &files, &tmp.path().join("index"), head)?;
     fs::write(
         tmp.path().join("stamp"),
         stamp(tmp.path(), head, config_stamp(&config)?)?,
@@ -325,7 +365,7 @@ mod tests {
     #[test]
     fn pruning_keeps_current_and_two_recent_templates() -> Result<()> {
         let state = tempfile::tempdir()?;
-        let templates = state.path().join("templates-v2");
+        let templates = state.path().join("templates-v3");
         let current = prepared(&templates, 1)?;
         let oldest = prepared(&templates, 2)?;
         let recent = prepared(&templates, 3)?;
@@ -342,7 +382,7 @@ mod tests {
     #[test]
     fn gc_preserves_unrecognized_and_modified_templates() -> Result<()> {
         let state = tempfile::tempdir()?;
-        let templates = state.path().join("templates-v2");
+        let templates = state.path().join("templates-v3");
         let changed = prepared(&templates, 1)?;
         fs::write(changed.join("files/source"), "user changes")?;
         let extra = prepared(&templates, 2)?;

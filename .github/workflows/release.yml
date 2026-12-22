@@ -43,6 +43,22 @@ jobs:
           fi
           "package/graft-bench$ext" . --runs 5 | tee timings.txt
           cat timings.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Compare checked worktrees on a larger tree (manual runs)
+        if: github.event_name == 'workflow_dispatch' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $repo = Join-Path $env:RUNNER_TEMP 'bench-repo'
+          git init -q $repo
+          1..40 | ForEach-Object {
+            $dir = New-Item -ItemType Directory -Path (Join-Path $repo "dir$_")
+            foreach ($n in 1..25) {
+              [IO.File]::WriteAllText((Join-Path $dir "file$n.txt"), ("file $_ $n`n" * 400))
+            }
+          }
+          git -C $repo add .
+          git -C $repo -c user.name=Benchmark -c user.email=bench@example.invalid commit -qm fixture
+          ./package/graft-bench.exe $repo --runs 7 | Tee-Object -FilePath timings-large.txt
+          Get-Content timings-large.txt >> $env:GITHUB_STEP_SUMMARY
       - if: runner.os == 'Windows'
         shell: pwsh
         run: Compress-Archive -Path package/*.exe -DestinationPath "dist/graft-$env:TARGET.zip"
